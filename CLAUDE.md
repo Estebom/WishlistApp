@@ -1,0 +1,11 @@
+Project rules
+- Stack: ASP.NET CORE (.NET 11), EF Core, XUnit, React + Vite + Bootstrap.
+- Read /knowledge before writing any business logic. Rules there win over your assumptions.
+- Commands: dotnet build, dotnet test, npm run dev (in src/wishlist-ui).
+- Every endpoint gets the current user from ICurrentUser and checks access on the server.
+- A list the user may not see returns 404, never 403.
+- Ask before adding any NuGet or npm package.
+- Every sharing rule needs a unit test, including a negative case.
+- Every endpoint needs a unit test to ensure proper results are returning.
+- Every repository method needs a unit test to ensure proper data retrieval.
+- Plan first. Wait for my OK before writing code.
