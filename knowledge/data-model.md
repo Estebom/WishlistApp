@@ -18,7 +18,7 @@ ListItems
   ItemName       nvarchar(200)S     NOT NULL
   Url            nvarchar(2048)    NULL
   Price          decimal(10,2)     NULL, CHECK (Price >= 0)
-  Owned          Bit           NOT NULL, default 0   (0 Private, 1 Public)
+  Owned          Bit               NOT NULL, default 0
   CreatedAt      datetime2         NOT NULL (UTC)
 
 Groups
