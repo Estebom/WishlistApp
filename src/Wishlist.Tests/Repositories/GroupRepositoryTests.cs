@@ -225,6 +225,86 @@ public sealed class GroupRepositoryTests : IDisposable
     }
 
     // ---------------------------------------------------------------
+    // AddUserToGroupAsync
+    // ---------------------------------------------------------------
+
+    [Fact]
+    public async Task AddUserToGroupAsync_AddsTheMemberRow()
+    {
+        await _repository.AddUserToGroupAsync(FamilyId, DanId);
+
+        Assert.Equal([AnaId, BenId, CaraId, DanId], await MemberRowsAsync(FamilyId));
+        Assert.Equal([AnaId, DanId], await MemberRowsAsync(WorkId));
+    }
+
+    [Fact]
+    public async Task AddUserToGroupAsync_AlreadyAMember_ChangesNothing()
+    {
+        await _repository.AddUserToGroupAsync(FamilyId, BenId);
+
+        Assert.Equal([AnaId, BenId, CaraId], await MemberRowsAsync(FamilyId));
+    }
+
+    [Fact]
+    public async Task AddUserToGroupAsync_GroupAlreadyLoaded_AddsUserToItsUsers()
+    {
+        var family = await _repository.GetGroupByIdAsync(FamilyId);
+
+        await _repository.AddUserToGroupAsync(FamilyId, DanId);
+
+        Assert.Contains(DanId, family!.Users.Select(u => u.UserId));
+        Assert.Equal([AnaId, BenId, CaraId, DanId], await MemberRowsAsync(FamilyId));
+    }
+
+    [Fact]
+    public async Task AddUserToGroupAsync_UnknownUserOrGroup_Throws()
+    {
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _repository.AddUserToGroupAsync(FamilyId, Guid.NewGuid()));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _repository.AddUserToGroupAsync(Guid.NewGuid(), DanId));
+    }
+
+    // ---------------------------------------------------------------
+    // RemoveUserFromGroupAsync
+    // ---------------------------------------------------------------
+
+    [Fact]
+    public async Task RemoveUserFromGroupAsync_RemovesOnlyThatRow()
+    {
+        await _repository.RemoveUserFromGroupAsync(FamilyId, BenId);
+
+        using var check = _db.NewContext();
+        Assert.Equal([AnaId, CaraId], await MemberRowsAsync(FamilyId));
+        Assert.Equal([AnaId, DanId], await MemberRowsAsync(WorkId));
+        Assert.True(await check.Users.AnyAsync(u => u.UserId == BenId));
+    }
+
+    [Fact]
+    public async Task RemoveUserFromGroupAsync_GroupAlreadyLoaded_DropsUserFromItsUsers()
+    {
+        var family = await _repository.GetGroupByIdAsync(FamilyId);
+
+        await _repository.RemoveUserFromGroupAsync(FamilyId, BenId);
+
+        Assert.DoesNotContain(BenId, family!.Users.Select(u => u.UserId));
+    }
+
+    [Fact]
+    public async Task RemoveUserFromGroupAsync_NotAMember_ChangesNothing()
+    {
+        await _repository.RemoveUserFromGroupAsync(FamilyId, DanId);
+
+        Assert.Equal([AnaId, BenId, CaraId], await MemberRowsAsync(FamilyId));
+    }
+
+    [Fact]
+    public async Task RemoveUserFromGroupAsync_UnknownGroup_ChangesNothing()
+    {
+        await _repository.RemoveUserFromGroupAsync(Guid.NewGuid(), BenId);
+
+        Assert.Equal([AnaId, BenId, CaraId], await MemberRowsAsync(FamilyId));
+    }
+
+    // ---------------------------------------------------------------
     // GetListsByGroupIdAsync (lists shared with the group)
     // ---------------------------------------------------------------
 
@@ -379,6 +459,14 @@ public sealed class GroupRepositoryTests : IDisposable
         arrange.Groups.Add(group);
         await arrange.SaveChangesAsync();
         return id;
+    }
+
+    /// <summary>The users with a GroupMembers row for the group, as saved, in ID order.</summary>
+    private async Task<Guid[]> MemberRowsAsync(Guid groupId)
+    {
+        using var check = _db.NewContext();
+        var group = await check.Groups.Include(g => g.Users).SingleAsync(g => g.GroupId == groupId);
+        return group.Users.Select(u => u.UserId).Order().ToArray();
     }
 
     private async Task ShareAsync(Guid listId, Guid groupId)

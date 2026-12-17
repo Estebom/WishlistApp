@@ -188,6 +188,44 @@ public class ListRepository : IListRepository
         }
     }
 
+    /// <inheritdoc />
+    public async Task GiveListAccessToGroupsAsync(List<Group> groups, Guid listId)
+    {
+        try
+        {
+            var list = await _context.Lists
+                .Include(l => l.Groups)
+                .FirstOrDefaultAsync(l => l.ListId == listId)
+                ?? throw new KeyNotFoundException($"List {listId} does not exist.");
+
+            foreach (var group in groups.DistinctBy(g => g.GroupId))
+            {
+                if (list.Groups.Any(g => g.GroupId == group.GroupId))
+                {
+                    continue;   // already shared
+                }
+
+                // Use the instance this context already tracks for that group, if any; otherwise
+                // attach the one given (as an existing group), so EF only adds the ListAccessors row.
+                var tracked = _context.Groups.Local.FirstOrDefault(g => g.GroupId == group.GroupId);
+                if (tracked is null)
+                {
+                    _context.Groups.Attach(group);
+                    tracked = group;
+                }
+
+                list.Groups.Add(tracked);
+            }
+
+            await _context.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to share list {ListId} with groups {GroupIds}", listId, groups.Select(g => g.GroupId));
+            throw;
+        }
+    }
+
     /// <summary>
     /// Prepares an entity for saving: copies the new values onto the copy this context already tracks,
     /// or attaches a detached entity as modified.

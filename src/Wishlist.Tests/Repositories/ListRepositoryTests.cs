@@ -248,6 +248,61 @@ public sealed class ListRepositoryTests : IDisposable
     }
 
     // ---------------------------------------------------------------
+    // GiveListAccessToGroupsAsync
+    // ---------------------------------------------------------------
+
+    [Fact]
+    public async Task GiveListAccessToGroupsAsync_AddsAShareForEachGroup()
+    {
+        await _repository.GiveListAccessToGroupsAsync([new Group { GroupId = FamilyId }, new Group { GroupId = WorkId }], GiftIdeasId);
+
+        Assert.Equal([FamilyId, WorkId], await SharedGroupIdsAsync(GiftIdeasId));
+        Assert.Equal([FamilyId], await SharedGroupIdsAsync(BirthdayId));
+    }
+
+    [Fact]
+    public async Task GiveListAccessToGroupsAsync_AlreadyShared_SkipsThatGroup()
+    {
+        await _repository.GiveListAccessToGroupsAsync([new Group { GroupId = FamilyId }, new Group { GroupId = WorkId }], BirthdayId);
+
+        Assert.Equal([FamilyId, WorkId], await SharedGroupIdsAsync(BirthdayId));
+    }
+
+    [Fact]
+    public async Task GiveListAccessToGroupsAsync_ListAlreadyLoaded_SavesTheShare()
+    {
+        await _repository.GetListByIdAsync(BirthdayId);   // tracks Birthday and its Family share
+
+        await _repository.GiveListAccessToGroupsAsync([new Group { GroupId = WorkId }], BirthdayId);
+
+        Assert.Equal([FamilyId, WorkId], await SharedGroupIdsAsync(BirthdayId));
+    }
+
+    [Fact]
+    public async Task GiveListAccessToGroupsAsync_GroupAlreadyTrackedAsAnotherInstance_SavesTheShare()
+    {
+        await _db.Context.Groups.SingleAsync(g => g.GroupId == WorkId);   // the context now tracks Work
+
+        await _repository.GiveListAccessToGroupsAsync([new Group { GroupId = WorkId }], GiftIdeasId);
+
+        Assert.Equal([WorkId], await SharedGroupIdsAsync(GiftIdeasId));
+    }
+
+    [Fact]
+    public async Task GiveListAccessToGroupsAsync_UnknownGroup_Throws()
+    {
+        await Assert.ThrowsAsync<DbUpdateException>(
+            () => _repository.GiveListAccessToGroupsAsync([new Group { GroupId = Guid.NewGuid() }], GiftIdeasId));
+    }
+
+    [Fact]
+    public async Task GiveListAccessToGroupsAsync_UnknownList_Throws()
+    {
+        await Assert.ThrowsAsync<KeyNotFoundException>(
+            () => _repository.GiveListAccessToGroupsAsync([new Group { GroupId = FamilyId }], Guid.NewGuid()));
+    }
+
+    // ---------------------------------------------------------------
     // CreateListItemAsync
     // ---------------------------------------------------------------
 
@@ -445,6 +500,14 @@ public sealed class ListRepositoryTests : IDisposable
     }
 
     // ---------------------------------------------------------------
+
+    /// <summary>The groups the list is shared with, as saved, in ID order.</summary>
+    private async Task<Guid[]> SharedGroupIdsAsync(Guid listId)
+    {
+        using var check = _db.NewContext();
+        var list = await check.Lists.Include(l => l.Groups).SingleAsync(l => l.ListId == listId);
+        return list.Groups.Select(g => g.GroupId).Order().ToArray();
+    }
 
     private async Task<Guid> AddItemAsync(Guid listId, string name, decimal? price = null, DateTime? createdAt = null)
     {

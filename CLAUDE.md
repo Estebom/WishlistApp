@@ -10,3 +10,4 @@ Project rules
 - Every repository method needs a unit test to ensure proper data retrieval.
 - Plan first. Wait for my OK before writing code.
 - Ensure you check CLAUDE.md for each request that involves code.
+- Enusre you use standard coding practice. For example when trying to access the join table just use the collections provided with Include. As this is the most common method if there is no join table.
