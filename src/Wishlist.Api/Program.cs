@@ -1,4 +1,18 @@
+using Microsoft.EntityFrameworkCore;
+using Wishlist.Api.Data;
+using Wishlist.Api.Data.Repositories;
+
 var builder = WebApplication.CreateBuilder(args);
+
+// adding database
+var connectionString = builder.Configuration.GetConnectionString("WishlistDb");
+builder.Services.AddDbContext<WishlistDbContext>(options =>
+    options.UseSqlServer(connectionString));
+
+// registering repository
+builder.Services.AddScoped<IListRepository, ListRepository>();
+builder.Services.AddScoped<IGroupRepository, GroupRepository>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
 
 // Add services to the container.
 

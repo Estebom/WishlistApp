@@ -9,3 +9,4 @@ Project rules
 - Every endpoint needs a unit test to ensure proper results are returning.
 - Every repository method needs a unit test to ensure proper data retrieval.
 - Plan first. Wait for my OK before writing code.
+- Ensure you check CLAUDE.md for each request that involves code.
