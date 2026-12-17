@@ -117,6 +117,59 @@ public class GroupRepository : IGroupRepository
     }
 
     /// <inheritdoc />
+    public async Task AddUserToGroupAsync(Guid groupId, Guid userId)
+    {
+        try
+        {
+            var group = await _context.Groups
+                .Include(g => g.Users)
+                .FirstOrDefaultAsync(g => g.GroupId == groupId)
+                ?? throw new KeyNotFoundException($"Group {groupId} does not exist.");
+
+            if (group.Users.Any(u => u.UserId == userId))
+            {
+                return;
+            }
+
+            var user = await _context.Users.FindAsync(userId)
+                ?? throw new KeyNotFoundException($"User {userId} does not exist.");
+
+            group.Users.Add(user);
+            await _context.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to add user {UserId} to group {GroupId}", userId, groupId);
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task RemoveUserFromGroupAsync(Guid groupId, Guid userId)
+    {
+        try
+        {
+            var group = await _context.Groups
+                .Include(g => g.Users)
+                .FirstOrDefaultAsync(g => g.GroupId == groupId);
+
+            var user = group?.Users.FirstOrDefault(u => u.UserId == userId);
+            if (user is null)
+            {
+                return;
+            }
+
+            group!.Users.Remove(user);     // deletes the GroupMembers row; the user stays
+            await _context.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to remove user {UserId} from group {GroupId}", userId, groupId);
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<IEnumerable<List>> GetListsByGroupIdAsync(Guid groupId)
     {
         try

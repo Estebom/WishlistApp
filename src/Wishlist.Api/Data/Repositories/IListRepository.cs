@@ -84,5 +84,14 @@ public interface IListRepository
     Task DeleteListItemAsync(Guid listItemId);
 
     // Task ChangeListVisibilityAsync(Guid listId, int visibility);
-    // Task GiveListAccessToGroupsAsync(List<Group> groups, Guid listId);
+
+    /// <summary>
+    /// Shares a list with groups by adding them to the list's <c>Groups</c> (a ListAccessors row each).
+    /// </summary>
+    /// <param name="groups">The existing groups to share the list with.</param>
+    /// <param name="listId">The ID of the list.</param>
+    /// <returns>A task that completes when the rows are saved. Groups the list is already shared with are skipped.</returns>
+    /// <exception cref="KeyNotFoundException">The list does not exist.</exception>
+    /// <exception cref="Microsoft.EntityFrameworkCore.DbUpdateException">The rows could not be saved, for example because a group does not exist.</exception>
+    Task GiveListAccessToGroupsAsync(List<Group> groups, Guid listId);
 }

@@ -47,8 +47,23 @@ public interface IGroupRepository
     /// <returns>A task that completes when the group is deleted. Nothing happens if no group has that ID.</returns>
     Task DeleteGroupAsync(Guid groupId);
 
-    // Task AddUserToGroupAsync(Guid groupId, Guid userId);
-    // Task RemoveUserFromGroupAsync(Guid groupId, Guid userId);
+    /// <summary>
+    /// Adds the user to the group's <c>Users</c> (a GroupMembers row).
+    /// </summary>
+    /// <param name="groupId">The ID of the group.</param>
+    /// <param name="userId">The ID of the user to add.</param>
+    /// <returns>A task that completes when the row is saved. Nothing happens if the user already has a row.</returns>
+    /// <exception cref="KeyNotFoundException">The group or the user does not exist.</exception>
+    Task AddUserToGroupAsync(Guid groupId, Guid userId);
+
+    /// <summary>
+    /// Removes the user from the group's <c>Users</c> (deletes their GroupMembers row; the user is kept).
+    /// The group's owner stays a member through <c>OwnerUserId</c> (sharing rule 10).
+    /// </summary>
+    /// <param name="groupId">The ID of the group.</param>
+    /// <param name="userId">The ID of the user to remove.</param>
+    /// <returns>A task that completes when the row is deleted. Nothing happens if the group does not exist or the user has no row.</returns>
+    Task RemoveUserFromGroupAsync(Guid groupId, Guid userId);
 
     /// <summary>
     /// Gets the lists shared with a group (its ListAccessors rows).
