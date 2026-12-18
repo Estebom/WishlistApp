@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { apiGet } from './api.js'
-
-const visibilityNames = { 0: 'Private', 1: 'Public', 2: 'Shared with groups' }
+import Wishlists from './components/Wishlists.jsx'
 
 // fetch throws a TypeError (no status code) when the browser blocks the response, for example because of CORS.
 function describeError(error) {
@@ -13,14 +12,7 @@ function describeError(error) {
 export default function App() {
   const [users, setUsers] = useState([])
   const [userId, setUserId] = useState('')
-  const [lists, setLists] = useState([])
   const [error, setError] = useState(null)
-
-  function chooseUser(id) {
-    setUserId(id)
-    setLists([])
-    setError(null)
-  }
 
   // Fill the dropdown. No user is chosen yet, so this request has no X-User-Id header.
   useEffect(() => {
@@ -30,18 +22,6 @@ export default function App() {
       .catch((e) => { if (!ignore) setError(describeError(e)) })
     return () => { ignore = true }
   }, [])
-
-  // Once a user is chosen, load their lists. This request sends X-User-Id.
-  useEffect(() => {
-    if (!userId) {
-      return
-    }
-    let ignore = false
-    apiGet('/api/lists', userId)
-      .then((data) => { if (!ignore) setLists(data) })
-      .catch((e) => { if (!ignore) setError(describeError(e)) })
-    return () => { ignore = true }
-  }, [userId])
 
   return (
     <>
@@ -54,7 +34,7 @@ export default function App() {
               id="signed-in-as"
               className="form-select"
               value={userId}
-              onChange={(e) => chooseUser(e.target.value)}
+              onChange={(e) => setUserId(e.target.value)}
             >
               <option value="">Choose a user…</option>
               {users.map((u) => (
@@ -73,18 +53,7 @@ export default function App() {
         {userId && (
           <>
             <h1 className="h4">My lists</h1>
-            {lists.length === 0 ? (
-              <p className="text-body-secondary">No lists yet.</p>
-            ) : (
-              <ul className="list-group">
-                {lists.map((l) => (
-                  <li key={l.listId} className="list-group-item d-flex justify-content-between">
-                    {l.listName}
-                    <span className="badge text-bg-secondary">{visibilityNames[l.visibility]}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <Wishlists userId={userId} users={users} />
           </>
         )}
       </main>
