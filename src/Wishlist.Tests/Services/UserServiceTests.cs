@@ -32,4 +32,12 @@ public sealed class UserServiceTests : IDisposable
     {
         Assert.Null(await _service.GetUserAsync(Guid.NewGuid()));
     }
+
+    [Fact]
+    public async Task GetAllUsersAsync_ReturnsTheFourSeededUsers_ByDisplayName()
+    {
+        var users = await _service.GetAllUsersAsync();
+
+        Assert.Equal([AnaId, BenId, CaraId, DanId], users.Select(u => u.UserId));
+    }
 }

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Wishlist.Api.Services;
@@ -11,7 +12,7 @@ namespace Wishlist.Api.Filters;
 /// <remarks>
 /// An authorization filter runs before model binding and validation, so no endpoint does any work
 /// (not even checking the request body) for a request without a valid user.
-/// Registered for all controllers in Program.cs.
+/// Registered for all controllers in Program.cs. Endpoints marked <see cref="AllowAnonymousAttribute"/> are skipped.
 /// </remarks>
 public class CurrentUserFilter : IAsyncAuthorizationFilter
 {
@@ -32,6 +33,12 @@ public class CurrentUserFilter : IAsyncAuthorizationFilter
     /// <inheritdoc />
     public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
     {
+        // Endpoints marked [AllowAnonymous] (only the user picker, GET /api/users) skip the check.
+        if (context.ActionDescriptor.EndpointMetadata.OfType<IAllowAnonymous>().Any())
+        {
+            return;
+        }
+
         var userId = _currentUser.UserId;
         if (userId is null)
         {

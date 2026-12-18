@@ -55,4 +55,21 @@ public class UserRepository : IUserRepository
             throw;
         }
     }
+
+    /// <inheritdoc />
+    public async Task<List<User>> GetAllUsersAsync()
+    {
+        try
+        {
+            return await _context.Users
+                .AsNoTracking()
+                .OrderBy(u => u.DisplayName)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to get all users");
+            throw;
+        }
+    }
 }

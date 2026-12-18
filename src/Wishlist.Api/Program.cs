@@ -26,6 +26,14 @@ builder.Services.AddScoped<IGroupService, GroupService>();
 
 // Add services to the container.
 
+// CORS: let the React UI (Vite dev server, a different origin) call the API from the browser,
+// including the custom X-User-Id header, which makes the browser send an OPTIONS preflight first.
+builder.Services.AddCors(options =>
+    options.AddPolicy(CorsPolicies.WishlistUi, policy => policy
+        .WithOrigins("http://localhost:5173")
+        .WithHeaders(CurrentUser.HeaderName, "Content-Type")
+        .WithMethods("GET", "POST", "PUT", "DELETE")));
+
 // Every controller action first checks the X-User-Id header (401 if it is missing or unknown).
 builder.Services.AddControllers(options => options.Filters.Add<CurrentUserFilter>());
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -44,8 +52,20 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// Before authorization, so the preflight is answered before any user check runs.
+app.UseCors(CorsPolicies.WishlistUi);
+
 app.UseAuthorization();
 
 app.MapControllers();
 
 app.Run();
+
+/// <summary>
+/// Names of the CORS policies.
+/// </summary>
+internal static class CorsPolicies
+{
+    /// <summary>The React UI served by the Vite dev server at http://localhost:5173.</summary>
+    public const string WishlistUi = "WishlistUi";
+}

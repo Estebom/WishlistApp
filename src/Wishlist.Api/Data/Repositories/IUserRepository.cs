@@ -21,4 +21,10 @@ public interface IUserRepository
     /// <param name="userId">The ID of the user.</param>
     /// <returns>The user, or <see langword="null"/> if no user has that ID.</returns>
     Task<User?> GetUserByIdAsync(Guid userId);
+
+    /// <summary>
+    /// Gets every user, ordered by display name.
+    /// </summary>
+    /// <returns>All users, ordered by display name.</returns>
+    Task<List<User>> GetAllUsersAsync();
 }

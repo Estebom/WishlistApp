@@ -21,4 +21,7 @@ public class UserService : IUserService
 
     /// <inheritdoc />
     public Task<User?> GetUserAsync(Guid userId) => _users.GetUserByIdAsync(userId);
+
+    /// <inheritdoc />
+    public Task<List<User>> GetAllUsersAsync() => _users.GetAllUsersAsync();
 }

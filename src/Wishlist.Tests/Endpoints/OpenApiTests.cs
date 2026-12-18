@@ -23,7 +23,7 @@ public sealed class OpenApiTests : IDisposable
             [
                 "/api/groups", "/api/groups/{groupId}", "/api/groups/{groupId}/lists", "/api/groups/{groupId}/members",
                 "/api/groups/{groupId}/members/{userId}", "/api/items/{itemId}", "/api/lists", "/api/lists/{listId}",
-                "/api/lists/{listId}/items", "/api/lists/{listId}/shares",
+                "/api/lists/{listId}/items", "/api/lists/{listId}/shares", "/api/users",
             ],
             paths.Order());
     }

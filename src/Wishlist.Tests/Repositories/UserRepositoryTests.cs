@@ -66,4 +66,20 @@ public sealed class UserRepositoryTests : IDisposable
     {
         Assert.Null(await _repository.GetUserByIdAsync(Guid.NewGuid()));
     }
+
+    // ---------------------------------------------------------------
+    // GetAllUsersAsync
+    // ---------------------------------------------------------------
+
+    [Fact]
+    public async Task GetAllUsersAsync_ReturnsEveryUser_ByDisplayName()
+    {
+        // Added out of name order to check the sorting.
+        await _repository.CreateUserAsync(new User { UserId = Guid.NewGuid(), Username = "abby", DisplayName = "Abby" });
+
+        var users = await _repository.GetAllUsersAsync();
+
+        Assert.Equal(["Abby", "Ana", "Ben", "Cara", "Dan"], users.Select(u => u.DisplayName));
+        Assert.Equal(AnaId, users.Single(u => u.Username == "ana").UserId);
+    }
 }
